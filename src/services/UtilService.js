@@ -25,19 +25,27 @@ export const resolveDeeplinkUtmParams = (startParams) => {
     return utmParams
 }
 
-export const resolveUtmParamsByQueryString = async queryString => {
-    if (!queryString) return
-    const paramsArray = queryString.split('&')
-    const paramsObject = {}
-    paramsArray.forEach(param => {
-        const [key, value] = param.split('=')
-        if (key.startsWith('utm')) {
-            paramsObject[key] = value
+/**
+ * UTMs da query de um deeplink, já decodificadas (`%20` e `+` viram espaço).
+ * @param {string | undefined | null} queryString query sem o `?`
+ * @returns {Record<string, string | null>} `{}` quando a query não tem UTM
+ */
+export const resolveUtmParamsByQueryString = queryString => {
+    const utmParams = {}
+    if (typeof queryString !== 'string' || !queryString) return utmParams
+
+    const params = new URLSearchParams(queryString.split('#')[0])
+    for (const [key, value] of params) {
+        if (key.toLowerCase().startsWith('utm')) {
+            utmParams[key] = value
         }
-    })
+    }
 
-    // o utm_source será definido pelo app
-    paramsObject.utm_source = null
+    // o utm_source será definido pelo app. Só entra quando o link tem UTM: sem isso o
+    // campaign_details seria enviado para todo link com query.
+    if (Object.keys(utmParams).length > 0) {
+        utmParams.utm_source = null
+    }
 
-    return paramsObject
+    return utmParams
 }
