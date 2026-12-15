@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Window, Text } from 'eitri-luminus'
+import { Page, Text } from 'eitri-luminus'
 import Eitri from 'eitri-bifrost'
 import { App } from 'eitri-shopping-shopify-shared'
 import { deeplinkActionsExecutor } from '../services/NotificationDeepLinkService'
@@ -82,8 +82,8 @@ export default function Home(props) {
 	}
 
 	return (
-		<Window>
+		<Page>
 			<Text></Text>
-		</Window>
+		</Page>
 	)
 }
