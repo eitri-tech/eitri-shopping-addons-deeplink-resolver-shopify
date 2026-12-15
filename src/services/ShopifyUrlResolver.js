@@ -10,6 +10,10 @@ const LOCALE_SEGMENT = /^[a-z]{2}(-[a-z]{2})?$/
 // Handle de produto e de coleção da Shopify, depois de decodificado.
 const HANDLE = /^[a-z0-9-]+$/
 const NUMERIC_ID = /^\d+$/
+// Páginas reservadas da loja: `/collections/vendors?q=<marca>` e `/collections/types?q=<tipo>`
+// filtram o catálogo por fornecedor e por tipo. Não são coleções da Storefront API (o catálogo
+// abriria vazio), então vão para o navegador do app.
+const RESERVED_COLLECTIONS = ['vendors', 'types']
 
 /**
  * Decodifica e valida um handle. Handles da Shopify são sempre minúsculos.
@@ -42,7 +46,7 @@ const productResult = (handleSegment, searchParams) => {
 
 const collectionResult = handleSegment => {
 	const handle = handleOf(handleSegment)
-	if (!handle) return null
+	if (!handle || RESERVED_COLLECTIONS.includes(handle)) return null
 	return handle === 'all' ? { kind: 'allProducts' } : { kind: 'collection', handle }
 }
 
@@ -86,6 +90,7 @@ const resultForPath = (segments, searchParams) => {
  * - `/` → `home`
  * - `/products/<handle>[?variant=<n>]` e `/collections/<c>/products/<handle>` → `product`
  * - `/collections/all` → `allProducts`; `/collections/<handle>` → `collection`
+ *   (`/collections/vendors` e `/collections/types` → `web`)
  * - `/search?q=<termo>` → `search` (termo decodificado, `+` vira espaço)
  * - `/cart` → `cart`
  * - `/account`, `/account/login`, `/account/orders` → `shortLink` (mesma tabela dos links curtos)

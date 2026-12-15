@@ -10,7 +10,7 @@ const MAP = [
 		slug: 'home',
 		params: { route: 'ProductCatalog', params: { type: 'collection', handle: 'kits' } }
 	},
-	{ path: ['ritual'], slug: 'eitri-shopping-pink-cheeks-ritual', params: { route: 'Ritual' } },
+	{ path: ['://ritual'], slug: 'eitri-shopping-pink-cheeks-ritual', params: { route: 'Ritual' } },
 	{ path: ['quiz', 'diagnostico'], slug: 'eitri-shopping-pink-cheeks-home' }
 ]
 
@@ -62,6 +62,17 @@ test('casamento por substring: o primeiro que casa vence', () => {
 test('o deeplink do link vence um deeplink dentro de params', () => {
 	const map = [{ path: ['x'], slug: 'a', params: { deeplink: 'outro', route: 'R' } }]
 	assert.deepEqual(resolveDeeplinkMap('pinkcheeks://x', map).initParams, { deeplink: 'pinkcheeks://x', route: 'R' })
+})
+
+test('"://ritual" casa só com <esquema>://ritual; "ritual" casa também com produtos', () => {
+	const shortcut = [{ path: ['://ritual'], slug: 'ritual' }]
+	assert.equal(resolveDeeplinkMap('pinkcheeks://ritual', shortcut).slug, 'ritual')
+	assert.equal(resolveDeeplinkMap('pinkcheeks://ritual?utm_source=x', shortcut).slug, 'ritual')
+	assert.equal(resolveDeeplinkMap('pinkcheeks://product/slug/kit-ritual-de-protecao', shortcut), null)
+	assert.equal(resolveDeeplinkMap('https://pinkcheeks.com.br/products/kit-ritual-de-protecao', shortcut), null)
+
+	const loose = [{ path: ['ritual'], slug: 'ritual' }]
+	assert.equal(resolveDeeplinkMap('pinkcheeks://product/slug/kit-ritual-de-protecao', loose).slug, 'ritual')
 })
 
 test('sem casamento: null', () => {

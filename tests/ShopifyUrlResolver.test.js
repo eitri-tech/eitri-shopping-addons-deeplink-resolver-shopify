@@ -40,6 +40,11 @@ const cases = [
 	['https://pinkcheeks.com.br/collections/protecao-solar?sort_by=price-ascending', { kind: 'collection', handle: 'protecao-solar' }],
 	['https://pinkcheeks.com.br/collections/all', { kind: 'allProducts' }],
 	['https://pinkcheeks.com.br/collections/ALL/', { kind: 'allProducts' }],
+	// Páginas reservadas da loja (filtro por marca e por tipo): não são coleções da Storefront API
+	['https://pinkcheeks.com.br/collections/vendors?q=Pink%20Cheeks', web('https://pinkcheeks.com.br/collections/vendors?q=Pink%20Cheeks')],
+	['https://pinkcheeks.com.br/collections/types?q=Protetor', web('https://pinkcheeks.com.br/collections/types?q=Protetor')],
+	['https://pinkcheeks.com.br/collections/Vendors/', web('https://pinkcheeks.com.br/collections/Vendors/')],
+	['https://pinkcheeks.com.br/collections/vendors/products/kit-corrida', { kind: 'product', handle: 'kit-corrida' }],
 
 	// Busca
 	['https://pinkcheeks.com.br/search?q=protetor+solar', { kind: 'search', query: 'protetor solar' }],

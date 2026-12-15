@@ -33,6 +33,7 @@ A link that matches none of them closes the resolver and the app stays on the ho
 | `/collections/<collection>/products/<handle>` | PDP |
 | `/collections/all` | catalog with every product (`{ route: 'ProductCatalog', params: { type: 'search', query: '' } }`) |
 | `/collections/<handle>` | collection catalog (`{ route: 'ProductCatalog', params: { type: 'collection', handle } }`) |
+| `/collections/vendors?q=<vendor>`, `/collections/types?q=<type>` | in-app browser (store filters, not collections) |
 | `/search?q=<term>` | search (`{ route: 'Search', params: { type: 'search', query } }`) |
 | `/cart` | cart |
 | `/account`, `/account/login` | account |
@@ -137,7 +138,7 @@ Add `deeplink` with `deeplinkMap` inside it to the root of the JSON: an array wi
                 "slug": "home",
                 "params": { "route": "ProductCatalog", "params": { "type": "collection", "handle": "promo-kits" } }
             },
-            { "path": ["ritual"], "slug": "mystore-ritual", "params": { "route": "Ritual" } }
+            { "path": ["://ritual"], "slug": "mystore-ritual", "params": { "route": "Ritual" } }
         ]
     }
 }
@@ -151,7 +152,7 @@ Where:
 - `slug`: slug or alias (`home`, `pdp`, `cart`, `account`) of the Eitri-app to open.
 - `params`: [initialization parameters](https://cdn.83io.com.br/library/eitri-bifrost/doc/latest/classes/Bifrost.html#getInitializationInfos) sent to the Eitri-app, together with `deeplink` (the link received).
 
-The snippet is searched for in the link as it arrived: in an `https://` link the path starts with `/` (`/pages/returns`); in a custom-scheme link it does not (`mystore://ritual` matches `ritual`). Because matching is by substring, `ritual` also matches `mystore://product/slug/ritual-kit`: prefer snippets that only appear in the intended link.
+The snippet is searched for in the link as it arrived: in an `https://` link the path starts with `/` (`/pages/returns`); in a custom-scheme link it does not. Because matching is by substring, a bare `ritual` would also match `mystore://product/slug/ritual-kit` and `https://mystore.com/products/ritual-kit`, opening the Ritual instead of the product. For a custom-scheme shortcut, start the snippet with `://` (`://ritual` only matches `mystore://ritual...`); for an `https://` path, use the whole path from the `/`.
 
 This is where shortcuts that only one brand has go (like `mystore://ritual` in the example); they are not part of the fixed short-link vocabulary.
 
@@ -162,7 +163,7 @@ This is where shortcuts that only one brand has go (like `mystore://ritual` in t
     "deeplink": {
         "deeplinkMap": [
             { "path": ["/pages/where-to-buy"], "forceWeb": true },
-            { "path": ["ritual"], "slug": "mystore-ritual", "params": { "route": "Ritual" } }
+            { "path": ["://ritual"], "slug": "mystore-ritual", "params": { "route": "Ritual" } }
         ]
     },
     "deeplinkResolver": {

@@ -78,7 +78,7 @@ export const parseSchemeLink = (path, query) => {
 	}
 
 	if (lower.startsWith('category/') || lower.startsWith('collection/')) {
-		const handle = rest(path, path.indexOf('/') + 1)
+		const handle = safeDecode(rest(path, path.indexOf('/') + 1)).value
 		return handle ? app('home', { route: 'ProductCatalog', params: { type: 'collection', handle } }) : CLOSE
 	}
 

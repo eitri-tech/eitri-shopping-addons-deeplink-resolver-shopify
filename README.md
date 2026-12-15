@@ -32,6 +32,7 @@ Qualquer link que não se encaixe fecha o resolver, e o app fica na home. A quer
 | `/collections/<coleção>/products/<handle>` | PDP |
 | `/collections/all` | catálogo com todos os produtos (`{ route: 'ProductCatalog', params: { type: 'search', query: '' } }`) |
 | `/collections/<handle>` | catálogo da coleção (`{ route: 'ProductCatalog', params: { type: 'collection', handle } }`) |
+| `/collections/vendors?q=<marca>`, `/collections/types?q=<tipo>` | navegador do app (são filtros da loja, não coleções) |
 | `/search?q=<termo>` | busca (`{ route: 'Search', params: { type: 'search', query } }`) |
 | `/cart` | sacola |
 | `/account`, `/account/login` | conta |
@@ -136,7 +137,7 @@ Inclua na raiz do JSON o `deeplink` com `deeplinkMap` dentro dele: um array com 
                 "slug": "home",
                 "params": { "route": "ProductCatalog", "params": { "type": "collection", "handle": "kits-promocionais" } }
             },
-            { "path": ["ritual"], "slug": "minhaloja-ritual", "params": { "route": "Ritual" } }
+            { "path": ["://ritual"], "slug": "minhaloja-ritual", "params": { "route": "Ritual" } }
         ]
     }
 }
@@ -150,7 +151,7 @@ Onde:
 - `slug`: slug ou alias (`home`, `pdp`, `cart`, `account`) do Eitri-app a abrir.
 - `params`: [parâmetros de inicialização](https://cdn.83io.com.br/library/eitri-bifrost/doc/latest/classes/Bifrost.html#getInitializationInfos) enviados ao Eitri-app, junto com `deeplink` (o link recebido).
 
-O trecho é procurado no link como ele chegou: num link `https://` o caminho começa com `/` (`/pages/trocas`); num link de esquema próprio, não (`minhaloja://ritual` casa com `ritual`). Como a busca é por substring, `ritual` também casa com `minhaloja://product/slug/kit-ritual`: prefira trechos que só apareçam no link desejado.
+O trecho é procurado no link como ele chegou: num link `https://` o caminho começa com `/` (`/pages/trocas`); num link de esquema próprio, não. Como a busca é por substring, `ritual` sozinho também casaria com `minhaloja://product/slug/kit-ritual` e `https://minhaloja.com.br/products/kit-ritual`, abrindo o Ritual no lugar do produto. Para um atalho de esquema próprio, comece o trecho com `://` (`://ritual` casa só com `minhaloja://ritual...`); para um caminho `https://`, use o caminho inteiro a partir da `/`.
 
 É o lugar dos atalhos exclusivos de uma marca (como `minhaloja://ritual` no exemplo), que não entram no vocabulário fixo dos links curtos.
 
@@ -161,7 +162,7 @@ O trecho é procurado no link como ele chegou: num link `https://` o caminho com
     "deeplink": {
         "deeplinkMap": [
             { "path": ["/pages/onde-encontrar"], "forceWeb": true },
-            { "path": ["ritual"], "slug": "minhaloja-ritual", "params": { "route": "Ritual" } }
+            { "path": ["://ritual"], "slug": "minhaloja-ritual", "params": { "route": "Ritual" } }
         ]
     },
     "deeplinkResolver": {

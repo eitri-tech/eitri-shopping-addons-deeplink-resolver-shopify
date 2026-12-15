@@ -12,7 +12,7 @@ const search = query => app('home', { route: 'Search', params: { type: 'search',
 const DEEPLINK_MAP = [
 	{ path: ['/pages/onde-encontrar'], forceWeb: true },
 	{ path: ['/collections/kits'], slug: 'home', params: { route: 'ProductCatalog', params: { type: 'collection', handle: 'kits' } } },
-	{ path: ['ritual'], slug: 'eitri-shopping-pink-cheeks-ritual', params: { route: 'Ritual' } }
+	{ path: ['://ritual'], slug: 'eitri-shopping-pink-cheeks-ritual', params: { route: 'Ritual' } }
 ]
 
 const cases = [
@@ -62,6 +62,9 @@ const cases = [
 	['pinkcheeks://category/maquiagem', catalog('maquiagem')],
 	['pinkcheeks://Collection/kits', catalog('kits')],
 	['pinkcheeks://collection/', CLOSE],
+	['pinkcheeks://collection/protecao%2Dsolar', catalog('protecao-solar')],
+	['pinkcheeks://category/kits%20verao', catalog('kits verao')],
+	['pinkcheeks://collection/%E0%A4%A', catalog('%E0%A4%A')],
 	['pinkcheeks://search/protetor', search('protetor')],
 	['pinkcheeks://search/protetor%20solar', search('protetor solar')],
 	['pinkcheeks://search/protetor+solar', search('protetor solar')],
@@ -132,6 +135,14 @@ test('deeplinkMap: atalho exclusivo de esquema próprio', () => {
 })
 
 test('sem casamento no deeplinkMap, segue os formatos fixos', () => {
+	assert.deepEqual(
+		resolveDestination('pinkcheeks://product/slug/kit-ritual-de-protecao', DEEPLINK_MAP),
+		app('pdp', { handle: 'kit-ritual-de-protecao' })
+	)
+	assert.deepEqual(
+		resolveDestination('https://pinkcheeks.com.br/products/kit-ritual-de-protecao', DEEPLINK_MAP),
+		app('pdp', { handle: 'kit-ritual-de-protecao' })
+	)
 	assert.deepEqual(resolveDestination('pinkcheeks://product/slug/kit-corrida', DEEPLINK_MAP), app('pdp', { handle: 'kit-corrida' }))
 	assert.deepEqual(resolveDestination('pinkcheeks://account/favorites', DEEPLINK_MAP), app('account', { route: 'Wishlist' }))
 })

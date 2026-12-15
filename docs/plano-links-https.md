@@ -47,7 +47,7 @@ Formatos de URL da loja Shopify (exemplos reais da Pink Cheeks, do `sitemap.xml`
 | 3 | `/products/<handle>` e `/products/<handle>?variant=<id>` | `openProduct({ handle, variantId })` |
 | 4 | `/collections/<c>/products/<handle>` | igual ao 3 |
 | 5 | `/collections/all` | catálogo de busca vazia (`{ type: 'search', query: '' }`) ou home: decidir |
-| 6 | `/collections/<handle>` | `openHome({ route: 'ProductCatalog', params: { type: 'collection', handle } })` |
+| 6 | `/collections/<handle>` | `openHome({ route: 'ProductCatalog', params: { type: 'collection', handle } })`. `/collections/vendors?q=` e `/collections/types?q=` são filtros da loja, não coleções: vão para o navegador do app (linha 12) |
 | 7 | `/search?q=<termo>` | `openHome({ route: 'Search', params: { type: 'search', query } })`, com `+` → espaço e `decodeURIComponent` |
 | 8 | `/cart` | `openCart({})` |
 | 9 | `/account` e `/account/login` | `openAccount({})` |
@@ -70,7 +70,7 @@ Mesma semântica do resolver Deco (`eitri-shopping-addons-deeplink-resolver-deco
 { "deeplink": { "deeplinkMap": [
   { "path": ["/pages/onde-encontrar"], "forceWeb": true },
   { "path": ["/collections/kits"], "slug": "home", "params": { "route": "ProductCatalog", "params": { "type": "collection", "handle": "kits" } } },
-  { "path": ["ritual"], "slug": "eitri-shopping-pink-cheeks-ritual", "params": { "route": "Ritual" } }
+  { "path": ["://ritual"], "slug": "eitri-shopping-pink-cheeks-ritual", "params": { "route": "Ritual" } }
 ] } }
 ```
 
@@ -207,6 +207,7 @@ Links curtos:
 | `pinkcheeks://categories` | Categorias |
 | `pinkcheeks://landingpage/criadora-modelo?title=Manu%20Cit` | landing da Manu Cit, título "Manu Cit" |
 | `pinkcheeks://ritual` (com a entrada do `deeplinkMap` da seção 4 no Remote Config de dev) | Ritual |
+| `pinkcheeks://product/slug/<handle com "ritual">` (com a mesma entrada) | PDP, não o Ritual (o trecho é `://ritual`) |
 
 Regressão (devem continuar iguais):
 
