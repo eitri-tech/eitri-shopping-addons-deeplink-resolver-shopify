@@ -1,8 +1,9 @@
+import { useEffect } from 'react'
+import { Page, Text } from 'eitri-luminus'
 import Eitri from 'eitri-bifrost'
 import { App } from 'eitri-shopping-shopify-shared'
 import { deeplinkActionsExecutor } from '../services/NotificationDeepLinkService'
-import { resolveDeeplinkStartParams } from '../services/DeeplinkResolver'
-import { resolveUriDeeplinkScheme } from '../services/UriDeeplinkSchemeResolver'
+import { resolveDeeplink } from '../services/DeeplinkResolver'
 import { closeEitriApp } from '../services/NavigationService'
 import { processParams, resolveDeeplinkUtmParams } from '../services/UtilService'
 import { saveUtmParams } from '../services/TrackingService'
@@ -28,6 +29,18 @@ export default function Home(props) {
 		}
 	}
 
+	// O App do eitri-shopping-shopify-shared não expõe o Remote Config: lido aqui.
+	const loadDeeplinkMap = async () => {
+		try {
+			const remoteConfigs = await Eitri.environment.getRemoteConfigs()
+			const deeplinkMap = remoteConfigs?.deeplink?.deeplinkMap
+			return Array.isArray(deeplinkMap) ? deeplinkMap : []
+		} catch (error) {
+			console.error('Erro ao ler o deeplink.deeplinkMap do Remote Config', error)
+			return []
+		}
+	}
+
 	const resolveContent = async () => {
 		try {
 			const startParams = await Eitri.getInitializationInfos()
@@ -48,11 +61,8 @@ export default function Home(props) {
 			const { action, value, title, deeplink } = startParams
 			
 			if (deeplink) {
-				if (deeplink.startsWith('http') || deeplink.startsWith('www')) {
-					await resolveDeeplinkStartParams(deeplink)
-				} else {
-					await resolveUriDeeplinkScheme(deeplink)
-				}
+				const deeplinkMap = await loadDeeplinkMap()
+				await resolveDeeplink(deeplink, deeplinkMap)
 				return
 			}
 
@@ -72,8 +82,8 @@ export default function Home(props) {
 	}
 
 	return (
-		<Window>
+		<Page>
 			<Text></Text>
-		</Window>
+		</Page>
 	)
 }

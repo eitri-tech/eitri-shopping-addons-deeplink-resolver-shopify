@@ -73,7 +73,7 @@ export const openEitriApp = async (slug, params) => {
 			replace: true
 		})
 	} catch (e) {
-		console.error('navigate to Home: Error', e)
+		console.error(`navigate to ${slug}: Error`, e)
 		closeEitriApp()
 	}
 }

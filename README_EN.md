@@ -14,9 +14,79 @@ You can also create a copy of the Deeplink Resolver in your application to furth
 
 To know more about supported deeplinks go to [our deeplink documentation](https://docs.eitri.tech/en/eitri-shopping/deeplinks/).
 
+The resolver opens the brand's Eitri-apps through the `home`, `pdp`, `cart` and `account` aliases. A link is read in this order:
+
+1. [`deeplink.deeplinkMap`](#deeplinks) from the Remote Config, for both kinds of link;
+2. store `https://` link;
+3. custom-scheme short link;
+4. fixed custom-scheme formats.
+
+A link that matches none of them closes the resolver and the app stays on the home screen. The query of any link (`utm_*`) sends the `campaign_details` event.
+
+#### Store `https://` links (App Links and Universal Links)
+
+| URL | Opens |
+| --- | --- |
+| `/` | app home |
+| `/products/<handle>` | PDP (`{ handle }`) |
+| `/products/<handle>?variant=<id>` | PDP with the variant (`{ handle, variantId }`) |
+| `/collections/<collection>/products/<handle>` | PDP |
+| `/collections/all` | catalog with every product (`{ route: 'ProductCatalog', params: { type: 'search', query: '' } }`) |
+| `/collections/<handle>` | collection catalog (`{ route: 'ProductCatalog', params: { type: 'collection', handle } }`) |
+| `/collections/vendors?q=<vendor>`, `/collections/types?q=<type>` | in-app browser (store filters, not collections) |
+| `/search?q=<term>` | search (`{ route: 'Search', params: { type: 'search', query } }`) |
+| `/cart` | cart |
+| `/account`, `/account/login` | account |
+| `/account/orders` | My orders (same as `<scheme>://account/orders`) |
+| any other path (`/pages/...`, `/blogs/...`, `/policies/...`, `/account/orders/<id>`, `/cart/<variant>:<qty>`, `/discount/...`) | the URL itself in the **in-app** browser |
+
+- The host is not checked: the native app only hands the resolver the domains registered in it.
+- `www.`, trailing slash, `#fragment`, upper case and the Shopify Markets language prefix (`/en/products/...`) are ignored.
+- A handle with characters outside `[a-z0-9-]` opens in the in-app browser. `variant` is passed on only when it is a number.
+- Unhandled paths open in the in-app browser, not the external one: with the domain verified, the external browser would reopen the app in a loop.
+
+#### Custom-scheme short links
+
+The vocabulary is the same for every brand: the link names the area, never the brand's Eitri-app slug.
+
+| Link | Opens | Parameters sent |
+| --- | --- | --- |
+| `<scheme>://account` | account (profile or login) | `{}` |
+| `<scheme>://account/favorites` | Favorites | `{ route: 'Wishlist' }` |
+| `<scheme>://account/orders` | My orders | `{ route: 'Orders' }` |
+| `<scheme>://categories` | Categories | `{ route: 'Categories' }` |
+| `<scheme>://landingpage/<name>` | CMS landing page | `{ route: 'LandingPage', landingPageName }` |
+| `<scheme>://landingpage/<name>?title=<title>` | landing page with a title | `{ route: 'LandingPage', landingPageName, title }` |
+
+- Area and screen are case-insensitive and accept a trailing slash (`account/Favorites/` = `account/favorites`).
+- `account/<other-screen>` opens the account with no route, like `account`.
+- The landing page `<name>` is decoded and kept as it came. URL-encode the `title` (`Manu%20Cit`).
+- Screens that only one brand has go in the [`deeplinkMap`](#deeplinks), not here.
+
+> [!WARNING]
+> Short links depend on the brand's app accepting the route (checked on 2026-12-14):
+> - **Pink Cheeks:** all of them work.
+> - **DLK:** `favorites` and `orders` only after login; **no landing page** (the app navigates to the route anyway and opens an empty screen).
+> - **Sawary and RenovaBe:** the account ignores `route`, so `favorites` and `orders` open the account; **no landing page** (empty screen).
+
+#### Fixed custom-scheme formats
+
+| Link | Opens |
+| --- | --- |
+| `<scheme>://product/slug/<handle>` | PDP |
+| `<scheme>://product/id/<id>` | PDP (a number becomes `gid://shopify/Product/<id>`) |
+| `<scheme>://collection/<handle>`, `<scheme>://category/<handle>` | collection catalog |
+| `<scheme>://search/<term>` | search (the term is decoded: `sun%20screen` and `sun+screen` become "sun screen") |
+| `<scheme>://cart` | cart |
+| `<scheme>://home` | app home |
+| `<scheme>://webview/inapp/<encoded url>` | the URL in the in-app browser |
+| `<scheme>://webview/<encoded url>` | the URL in the external browser |
+
+Prefixes are case-insensitive. The scheme accepts hyphens and digits (`renovabe-dev://`).
+
 #### Open any Eitri-app
 
-`<scheme>://app/<eitri-app-slug>?key=value` opens the Eitri-app with that slug and hands the query over as [initialization parameters](https://cdn.83io.com.br/library/eitri-bifrost/doc/latest/classes/Bifrost.html#getInitializationInfos).
+`<scheme>://app/<eitri-app-slug>?key=value` opens the Eitri-app with that slug and hands the query over as [initialization parameters](https://cdn.83io.com.br/library/eitri-bifrost/doc/latest/classes/Bifrost.html#getInitializationInfos). Use it when the vocabulary above does not cover the screen.
 
 ```
 mystore://app/mystore-ritual?route=Ritual&routineSlug=whey-protein
@@ -31,7 +101,7 @@ To enable the deeplink resolver with default behaviors, follow these steps:
 1. Access the [Eitri Console](https://console.eitri.tech/) and go to `Applications`
 2. Select the application where you want to configure the Deeplink Resolver and then access `Your environments`
 3. Click `Configure` on the desired environment and look for the `Custom settings` section to edit them
-4. Click `Edit settings` and carefully modify the presented JSON and include the information described in the next sections (`deeplinkResolver` and, if necessary, `deeplinks`).
+4. Click `Edit settings` and carefully modify the presented JSON and include the information described in the next sections (`deeplinkResolver` and, if necessary, `deeplink`).
 5. Request the Eitri team to activate the Deeplink Resolver for your app (Not necessary if you create [your own deeplink resolver](#creating-your-own-deeplink-resolver))
 
 > [!IMPORTANT]
@@ -55,42 +125,20 @@ In addition to the default deeplinks, you can define custom deeplinks for your a
 
 #### deeplinks
 
-Include the `deeplink` with `deeplinkMap` inside it anywhere in the root of the JSON. In `deeplinkMap`, you should create an array with an object for each path customization you want to receive and handle.
-
-Example:
+Add `deeplink` with `deeplinkMap` inside it to the root of the JSON: an array with one object for each link you want to handle your own way. The `deeplinkMap` is read before every format above, for `https://` and custom-scheme links.
 
 ```json
 {
     "deeplink": {
         "deeplinkMap": [
+            { "path": ["/pages/where-to-buy"], "forceWeb": true },
+            { "path": ["/pages/returns"], "forceWeb": "https://help.mystore.com/returns" },
             {
-                "path": [
-                    "novidades"
-                ],
-                "slug": "my-eitri-app-home",
-                "params": {
-                    "route": "ProductCatalog",
-                    "facets": [
-                        {
-                            "productClusterIds": 139
-                        }
-                    ]
-                }
+                "path": ["/collections/kits"],
+                "slug": "home",
+                "params": { "route": "ProductCatalog", "params": { "type": "collection", "handle": "promo-kits" } }
             },
-            {
-                "path": [
-                    "outlet"
-                ],
-                "slug": "my-eitri-app-home",
-                "params": {
-                    "route": "ProductCatalog",
-                    "facets": [
-                        {
-                            "productClusterIds": 165
-                        }
-                    ]
-                }
-            }
+            { "path": ["://ritual"], "slug": "mystore-ritual", "params": { "route": "Ritual" } }
         ]
     }
 }
@@ -98,9 +146,15 @@ Example:
 
 Where:
 
-`path`: is the term you want to identify in the deeplink path  
-`slug`: is the slug of your app's Eitri-app to which you want to redirect the user  
-`params`: are the [initialization parameters](https://cdn.83io.com.br/library/eitri-bifrost/doc/latest/classes/Bifrost.html#getInitializationInfos) you want to send to the Eitri-app when it is called
+- `path`: list of snippets searched for in the whole link (substring). One match is enough. The first object that matches wins, so put the most specific ones first. Empty snippets are ignored.
+- `forceWeb: true`: opens the link itself in the in-app browser.
+- `forceWeb: "<url>"`: opens that URL in the in-app browser.
+- `slug`: slug or alias (`home`, `pdp`, `cart`, `account`) of the Eitri-app to open.
+- `params`: [initialization parameters](https://cdn.83io.com.br/library/eitri-bifrost/doc/latest/classes/Bifrost.html#getInitializationInfos) sent to the Eitri-app, together with `deeplink` (the link received).
+
+The snippet is searched for in the link as it arrived: in an `https://` link the path starts with `/` (`/pages/returns`); in a custom-scheme link it does not. Because matching is by substring, a bare `ritual` would also match `mystore://product/slug/ritual-kit` and `https://mystore.com/products/ritual-kit`, opening the Ritual instead of the product. For a custom-scheme shortcut, start the snippet with `://` (`://ritual` only matches `mystore://ritual...`); for an `https://` path, use the whole path from the `/`.
+
+This is where shortcuts that only one brand has go (like `mystore://ritual` in the example); they are not part of the fixed short-link vocabulary.
 
 #### Example Environment Configuration
 
@@ -108,58 +162,8 @@ Where:
 {
     "deeplink": {
         "deeplinkMap": [
-            {
-                "path": [
-                    "news"
-                ],
-                "slug": "my-eitri-app-home",
-                "params": {
-                    "route": "ProductCatalog",
-                    "facets": [
-                        {
-                            "productClusterIds": 139
-                        }
-                    ]
-                }
-            },
-            {
-                "path": [
-                    "outlet"
-                ],
-                "slug": "my-eitri-app-home",
-                "params": {
-                    "route": "ProductCatalog",
-                    "facets": [
-                        {
-                            "productClusterIds": 165
-                        }
-                    ]
-                }
-            },
-            {
-                "path": [
-                    "wishilist"
-                ],
-                "slug": "my-eitri-app-account",
-                "params": {
-                    "route": "whishlist"
-                }
-            },
-            {
-                "path": [
-                    "login"
-                ],
-                "slug": "my-eitri-app-account"
-            },
-            {
-                "path": [
-                    "_secure/account#/orders"
-                ],
-                "slug": "my-eitri-app-account",
-                "params": {
-                    "route": "orders"
-                }
-            }
+            { "path": ["/pages/where-to-buy"], "forceWeb": true },
+            { "path": ["://ritual"], "slug": "mystore-ritual", "params": { "route": "Ritual" } }
         ]
     },
     "deeplinkResolver": {
@@ -167,6 +171,7 @@ Where:
     }
 }
 ```
+
 
 ### Creating Your Own Deeplink Resolver
 
